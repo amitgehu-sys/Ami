@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>YouTube Strategy Video Finder (Configurable Results + Filters + Export)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    .top-bar {
+      max-width: 1100px;
+      margin: 0 auto 10px auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .top-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .api-key-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .api-key-row input {
+      flex: 1 1 260px;
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+
+    .api-key-row button {
+      padding: 8px 10px;
+      font-size: 13px;
+      cursor: pointer;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      background: #fff;
+    }
+
+    #apiKeyStatus {
+      font-size: 12px;
+      min-height: 16px;
+    }
+
+    .search-export-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .search-container {
+      flex: 1 1 260px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .search-container input {
+      flex: 1;
+      padding: 10px;
+      font-size: 16px;
+    }
+
+    .search-container button {
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .export-container button {
+      padding: 10px 20px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .filters-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 6px;
+    }
+
+    .month-filter,
+    .maxresults-filter {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+
+    .month-filter select,
+    .maxresults-filter select {
+      padding: 6px 10px;
+      font-size: 14px;
+    }
+
+    .type-tabs,
+    .sort-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .type-tab,
+    .sort-tab,
+    .top10-tab {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #ccc;
+      background: #fff;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .type-tab.active,
+    .sort-tab.active,
+    .top10-tab.active {
+      background: #007bff;
+      color: #fff;
+      border-color: #007bff;
+    }
+
+    #results {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .video-card {
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .video-card img {
+      width: 100%;
+      display: block;
+    }
+
+    .video-info {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .video-title {
+      font-size: 14px;
+      font-weight: bold;
+      margin: 0;
+    }
+
+    .video-channel {
+      font-size: 12px;
+      color: #555;
+      margin: 0;
+    }
+
+    .video-views {
+      font-size: 12px;
+      color: #333;
+      margin: 0;
+    }
+
+    .video-date {
+      font-size: 12px;
+      color: #444;
+      margin: 0;
+    }
+
+    .video-type {
+      font-size: 11px;
+      color: #007bff;
+      margin: 0;
+      text-transform: uppercase;
+    }
+
+    .video-link {
+      margin-top: auto;
+      font-size: 13px;
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    #message {
+      text-align: center;
+      margin: 10px 0 10px 0;
+      font-size: 14px;
+    }
+
+    #apiNote {
+      max-width: 1100px;
+      margin: 0 auto 15px auto;
+      font-size: 12px;
+      color: #aa6600;
+      text-align: center;
+    }
+
+    @media (max-width: 600px) {
+      .search-container {
+        flex-direction: column;
+      }
+
+      .search-container button {
+        width: 100%;
+      }
+
+      .export-container {
+        width: 100%;
+        text-align: center;
+      }
+
+      .export-container button {
+        width: 100%;
+      }
+
+      .filters-row {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .api-key-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .api-key-row button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>YouTube Strategy / Generic Video Search</h1>
+
+  <div class="top-bar">
+    <div class="top-row">
+      <!-- API Key Row -->
+      <div class="api-key-row">
+        <input
+          type="password"
+          id="apiKeyInput"
+          placeholder="Enter your YouTube Data API key"
+        />
+        <button id="toggleApiKeyVisibility" type="button">👁</button>
+        <button id="saveApiKeyBtn" type="button">Save & Check Key</button>
+      </div>
+      <div id="apiKeyStatus"></div>
+
+      <!-- Search & Export Row -->
+      <div class="search-export-row">
+        <div class="search-container">
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Enter any keyword (e.g. GPAT strategy, CSIR NET tips)..."
+          />
+          <button id="searchBtn">Search</button>
+        </div>
+
+        <div class="export-container">
+          <button id="exportBtn" disabled>Export (Current View) to Excel (CSV)</button>
+        </div>
+      </div>
+
+      <!-- Filters row -->
+      <div class="filters-row">
+        <div class="month-filter">
+          <span>Month Filter:</span>
+          <select id="monthFilter">
+            <option value="all">All Time</option>
+            <option value="1">Last 1 Month</option>
+            <option value="3">Last 3 Months</option>
+            <option value="6">Last 6 Months</option>
+            <option value="12">Last 12 Months</option>
+          </select>
+        </div>
+
+        <div class="maxresults-filter">
+          <span>Max Results:</span>
+          <select id="maxResultsSelect">
+            <option value="100">100</option>
+            <option value="200" selected>200</option>
+            <option value="500">500</option>
+          </select>
+        </div>
+
+        <div class="type-tabs">
+          <button class="type-tab active" data-type="all">All</button>
+          <button class="type-tab" data-type="video">Videos</button>
+          <button class="type-tab" data-type="short">Shorts</button>
+          <button class="type-tab" data-type="live">Live</button>
+        </div>
+
+        <div class="sort-tabs">
+          <button class="sort-tab active" data-sort="default">Default</button>
+          <button class="sort-tab" data-sort="trending">Trending</button>
+          <button class="sort-tab" data-sort="latest">Latest</button>
+          <button id="top10Btn" class="top10-tab" data-top="10">Top 10 Only</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="message"></div>
+  <div id="apiNote">
+    Note: Higher "Max Results" will use more of your YouTube API quota. If you just want a quick overview, prefer 100 or 200.
+  </div>
+
+  <div id="results"></div>
+
+  <script>
+    // Global config and state
+    let API_KEY = "";
+    let apiKeyIsValid = false;
+
+    const SEARCH_PAGE_SIZE = 50; // YouTube maxResults per search call
+
+    const searchInput = document.getElementById("searchInput");
+    const searchBtn = document.getElementById("searchBtn");
+    const resultsDiv = document.getElementById("results");
+    const messageDiv = document.getElementById("message");
+    const exportBtn = document.getElementById("exportBtn");
+    const monthFilter = document.getElementById("monthFilter");
+    const maxResultsSelect = document.getElementById("maxResultsSelect");
+    const typeTabs = document.querySelectorAll(".type-tab");
+    const sortTabs = document.querySelectorAll(".sort-tab");
+    const top10Btn = document.getElementById("top10Btn");
+
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const toggleApiKeyVisibility = document.getElementById("toggleApiKeyVisibility");
+    const saveApiKeyBtn = document.getElementById("saveApiKeyBtn");
+    const apiKeyStatus = document.getElementById("apiKeyStatus");
+
+    let currentVideos = []; // store all fetched video metadata
+    let totalFetched = 0;
+    let currentQuery = "";
+    let currentTypeFilter = "all";     // all | video | short | live
+    let currentSortFilter = "default"; // default | trending | latest
+    let top10Only = false;             // if true, only show/export top 10
+
+    // Formatter for view counts
+    const numberFormatter = new Intl.NumberFormat("en-IN");
+
+    // Parse ISO 8601 duration (PT5M30S) to seconds
+    function parseISODurationToSeconds(isoDuration) {
+      if (!isoDuration) return 0;
+      const regex = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/;
+      const matches = isoDuration.match(regex);
+      if (!matches) return 0;
+      const hours = parseInt(matches[1] || "0", 10);
+      const minutes = parseInt(matches[2] || "0", 10);
+      const seconds = parseInt(matches[3] || "0", 10);
+      return hours * 3600 + minutes * 60 + seconds;
+    }
+
+    // Toggle API key visibility (show/hide)
+    toggleApiKeyVisibility.addEventListener("click", () => {
+      if (apiKeyInput.type === "password") {
+        apiKeyInput.type = "text";
+        toggleApiKeyVisibility.textContent = "🙈";
+      } else {
+        apiKeyInput.type = "password";
+        toggleApiKeyVisibility.textContent = "👁";
+      }
+    });
+
+    // Validate API key with a tiny test request
+    async function validateAndSaveApiKey() {
+      const key = apiKeyInput.value.trim();
+      apiKeyIsValid = false;
+
+      if (!key) {
+        apiKeyStatus.textContent = "Please enter an API key.";
+        apiKeyStatus.style.color = "red";
+        API_KEY = "";
+        return;
+      }
+
+      apiKeyStatus.textContent = "Checking API key...";
+      apiKeyStatus.style.color = "#333";
+
+      API_KEY = key;
+
+      try {
+        const url = new URL("https://www.googleapis.com/youtube/v3/search");
+        url.searchParams.set("part", "snippet");
+        url.searchParams.set("q", "test");
+        url.searchParams.set("maxResults", "1");
+        url.searchParams.set("type", "video");
+        url.searchParams.set("key", API_KEY);
+        url.searchParams.set("safeSearch", "none");
+
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if (!response.ok || data.error) {
+          apiKeyStatus.textContent = "Invalid API key or not authorized. Please check and try again.";
+          apiKeyStatus.style.color = "red";
+          apiKeyIsValid = false;
+          return;
+        }
+
+        apiKeyStatus.textContent = "API key is valid ✔";
+        apiKeyStatus.style.color = "green";
+        apiKeyIsValid = true;
+      } catch (err) {
+        console.error(err);
+        apiKeyStatus.textContent = "Error while checking API key (network or CORS issue).";
+        apiKeyStatus.style.color = "red";
+        apiKeyIsValid = false;
+      }
+    }
+
+    saveApiKeyBtn.addEventListener("click", validateAndSaveApiKey);
+
+    async function searchVideos() {
+      const query = searchInput.value.trim();
+      const maxResults = parseInt(maxResultsSelect.value, 10) || 200;
+      const maxSearchPages = Math.ceil(maxResults / SEARCH_PAGE_SIZE);
+
+      if (!apiKeyIsValid) {
+        messageDiv.textContent = "Please enter a valid API key and click 'Save & Check Key' before searching.";
+        return;
+      }
+
+      if (!query) {
+        messageDiv.textContent = "Please enter a keyword.";
+        return;
+      }
+
+      messageDiv.textContent = `Searching up to ${maxResults} YouTube videos, please wait...`;
+      resultsDiv.innerHTML = "";
+      exportBtn.disabled = true;
+      currentVideos = [];
+      totalFetched = 0;
+      currentQuery = query;
+      top10Only = false;
+      top10Btn.classList.remove("active");
+
+      try {
+        // Step 1: Fetch up to N videos using paginated search
+        let allItems = [];
+        let nextPageToken = null;
+        let pageCount = 0;
+
+        while (allItems.length < maxResults && pageCount < maxSearchPages) {
+          const pageData = await fetchSearchPage(query, nextPageToken);
+          if (!pageData.items || pageData.items.length === 0) break;
+
+          allItems = allItems.concat(pageData.items);
+          nextPageToken = pageData.nextPageToken || null;
+          pageCount++;
+
+          if (!nextPageToken) break;
+        }
+
+        if (allItems.length === 0) {
+          messageDiv.textContent = "No results found. Try a different keyword.";
+          return;
+        }
+
+        allItems = allItems.slice(0, maxResults);
+        totalFetched = allItems.length;
+
+        // Map of live broadcast status
+        const liveMapFromSearch = {};
+        allItems.forEach(item => {
+          const vid = item.id && item.id.videoId;
+          if (vid) {
+            liveMapFromSearch[vid] = item.snippet.liveBroadcastContent || "none";
+          }
+        });
+
+        // Step 2: Fetch statistics + duration for all video IDs
+        const videoIds = allItems
+          .map(item => item.id && item.id.videoId)
+          .filter(Boolean);
+        const statsMap = await fetchVideoStatsAndDuration(videoIds);
+
+        // Step 3: Build metadata array
+        currentVideos = allItems.map(item => {
+          const videoId = item.id.videoId;
+          const title = item.snippet.title;
+          const channelTitle = item.snippet.channelTitle;
+          const thumbnail = item.snippet.thumbnails.medium.url;
+          const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
+          const publishedAt = item.snippet.publishedAt;
+
+          const stats = statsMap[videoId] || { views: "0", duration: 0 };
+          const views = stats.views || "0";
+          const durationSec = stats.duration || 0;
+
+          const liveStatus = liveMapFromSearch[videoId] || "none";
+          let type = "video";
+          const isLive = liveStatus && liveStatus !== "none";
+          if (isLive) {
+            type = "live";
+          } else if (durationSec > 0 && durationSec <= 60) {
+            type = "short";
+          }
+
+          return {
+            title,
+            channelTitle,
+            videoId,
+            videoUrl,
+            publishedAt,
+            views,
+            durationSec,
+            type,
+            thumbnail
+          };
+        });
+
+        messageDiv.textContent =
+          `Found ${totalFetched} videos for "${query}". You can use filters and sorting to refine the list.`;
+
+        exportBtn.disabled = currentVideos.length === 0;
+        renderVideos();
+      } catch (error) {
+        console.error(error);
+        messageDiv.textContent =
+          "Something went wrong (maybe API key, quota or network). Check the browser console for details.";
+      }
+    }
+
+    async function fetchSearchPage(query, pageToken = null) {
+      const url = new URL("https://www.googleapis.com/youtube/v3/search");
+      url.searchParams.set("part", "snippet");
+      url.searchParams.set("q", query);
+      url.searchParams.set("maxResults", String(SEARCH_PAGE_SIZE)); // 50
+      url.searchParams.set("type", "video");
+      url.searchParams.set("key", API_KEY);
+      url.searchParams.set("safeSearch", "none");
+      if (pageToken) {
+        url.searchParams.set("pageToken", pageToken);
+      }
+
+      const response = await fetch(url);
+      const data = await response.json();
+      if (!response.ok || data.error) {
+        throw new Error("Search API error: " + (data.error?.message || response.status));
+      }
+      return data;
+    }
+
+    // Fetch stats + duration for many video IDs using videos endpoint
+    async function fetchVideoStatsAndDuration(videoIds) {
+      const map = {};
+      const chunkSize = 50;
+
+      for (let i = 0; i < videoIds.length; i += chunkSize) {
+        const chunk = videoIds.slice(i, i + chunkSize);
+        const url = new URL("https://www.googleapis.com/youtube/v3/videos");
+        url.searchParams.set("part", "statistics,contentDetails");
+        url.searchParams.set("id", chunk.join(","));
+        url.searchParams.set("key", API_KEY);
+
+        const response = await fetch(url);
+        const data = await response.json();
+        if (!response.ok || data.error) {
+          throw new Error("Videos API error: " + (data.error?.message || response.status));
+        }
+
+        (data.items || []).forEach(item => {
+          const id = item.id;
+          const views = item.statistics && item.statistics.viewCount
+            ? item.statistics.viewCount
+            : "0";
+          const durationIso = item.contentDetails && item.contentDetails.duration
+            ? item.contentDetails.duration
+            : null;
+          const duration = parseISODurationToSeconds(durationIso);
+          map[id] = { views, duration };
+        });
+      }
+
+      return map;
+    }
+
+    // Apply filters (type + month) without sorting/top10
+    function getFilteredVideos() {
+      const monthsValue = monthFilter.value; // "all" or number
+      const now = new Date();
+      let months = null;
+      if (monthsValue !== "all") {
+        months = parseInt(monthsValue, 10);
+      }
+
+      const cutoffDate = months
+        ? new Date(now.getFullYear(), now.getMonth() - months, now.getDate())
+        : null;
+
+      return currentVideos.filter(v => {
+        if (currentTypeFilter !== "all" && v.type !== currentTypeFilter) {
+          return false;
+        }
+
+        if (cutoffDate) {
+          const pubDate = new Date(v.publishedAt);
+          if (pubDate < cutoffDate) {
+            return false;
+          }
+        }
+
+        return true;
+      });
+    }
+
+    // Apply sorting + Top 10 on top of filters
+    function getVisibleVideos() {
+      let videosToShow = getFilteredVideos().slice();
+
+      if (currentSortFilter === "trending") {
+        videosToShow.sort((a, b) => {
+          const va = parseInt(a.views || "0", 10);
+          const vb = parseInt(b.views || "0", 10);
+          return vb - va;
+        });
+      } else if (currentSortFilter === "latest") {
+        videosToShow.sort((a, b) => {
+          return new Date(b.publishedAt) - new Date(a.publishedAt);
+        });
+      }
+
+      if (top10Only && videosToShow.length > 10) {
+        videosToShow = videosToShow.slice(0, 10);
+      }
+
+      return videosToShow;
+    }
+
+    // Render cards on page
+    function renderVideos() {
+      resultsDiv.innerHTML = "";
+      const videosToShow = getVisibleVideos();
+
+      if (!videosToShow.length) {
+        resultsDiv.innerHTML =
+          `<p style="grid-column:1/-1;text-align:center;">No videos match current filters.</p>`;
+        return;
+      }
+
+      videosToShow.forEach(v => {
+        const card = document.createElement("div");
+        card.className = "video-card";
+
+        const prettyViews = numberFormatter.format(parseInt(v.views, 10) || 0);
+        const pubDate = new Date(v.publishedAt).toLocaleDateString("en-IN", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric"
+        });
+
+        card.innerHTML = `
+          <img src="${v.thumbnail}" alt="${v.title}" />
+          <div class="video-info">
+            <p class="video-title">${v.title}</p>
+            <p class="video-channel">Channel: ${v.channelTitle}</p>
+            <p class="video-views">Views: ${prettyViews}</p>
+            <p class="video-date">Published: ${pubDate}</p>
+            <p class="video-type">${v.type.toUpperCase()}</p>
+            <a class="video-link" href="${v.videoUrl}" target="_blank" rel="noopener noreferrer">
+              Watch on YouTube
+            </a>
+          </div>
+        `;
+
+        resultsDiv.appendChild(card);
+      });
+    }
+
+    // Export visible list (filtered + sorted + top10) as CSV
+    function exportToCSV() {
+      if (!currentVideos.length) {
+        alert("There is no data to export yet. Please run a search first.");
+        return;
+      }
+
+      const exportVideos = getVisibleVideos();
+      if (!exportVideos.length) {
+        alert("No videos for current filters. Adjust filters before exporting.");
+        return;
+      }
+
+      const headers = [
+        "Title",
+        "Channel",
+        "Video ID",
+        "URL",
+        "Published At",
+        "Views",
+        "Type",
+        "DurationSeconds"
+      ];
+
+      const rows = exportVideos.map(v => [
+        v.title,
+        v.channelTitle,
+        v.videoId,
+        v.videoUrl,
+        v.publishedAt,
+        v.views,
+        v.type,
+        v.durationSec
+      ]);
+
+      const escapeCSV = (value) => {
+        if (value == null) return "";
+        const str = String(value).replace(/"/g, '""');
+        return `"${str}"`;
+      };
+
+      const csvContent =
+        headers.map(escapeCSV).join(",") +
+        "\n" +
+        rows.map(row => row.map(escapeCSV).join(",")).join("\n");
+
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "youtube_videos_metadata_filtered_view.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Event wiring
+    searchBtn.addEventListener("click", searchVideos);
+    exportBtn.addEventListener("click", exportToCSV);
+
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        searchVideos();
+      }
+    });
+
+    // Type filter tabs
+    typeTabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        typeTabs.forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        currentTypeFilter = tab.dataset.type; // all, video, short, live
+        renderVideos();
+      });
+    });
+
+    // Sort tabs (Default / Trending / Latest)
+    sortTabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        sortTabs.forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        currentSortFilter = tab.dataset.sort; // default, trending, latest
+        renderVideos();
+      });
+    });
+
+    // Top 10 Only toggle
+    top10Btn.addEventListener("click", () => {
+      top10Only = !top10Only;
+      if (top10Only) {
+        top10Btn.classList.add("active");
+      } else {
+        top10Btn.classList.remove("active");
+      }
+      renderVideos();
+    });
+
+    // Month filter change
+    monthFilter.addEventListener("change", () => {
+      renderVideos();
+    });
+  </script>
+</body>
+</html>
